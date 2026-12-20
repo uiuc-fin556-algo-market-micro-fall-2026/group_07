@@ -1,6 +1,6 @@
 """Fast one-symbol extractor for IEX DEEP 1.0 pcap(ng) captures.
 
-Stop-gap and cross-check for the research side until Aditi's DEEP decoder exists.
+Historical price-level input. DEEP+ uses a separate order-level wire format.
 Walking every packet of a full-day DEEP capture in Python is slow, so this module
 decompresses with `rapidgzip` (parallel gzip) and only decodes messages whose
 8-byte symbol field matches, e.g. b"SPY     ". For each hit it walks back to the

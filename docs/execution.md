@@ -1,9 +1,9 @@
 # SPY | Can the hedge actually trade?
-Qunbo Zhou, Group 07. Extension of Yiqi Xu's shared v2 specification in strategy_spec.md. All P&L is simulated USD. Dates are 2025-02-20, 03-05 and 04-23. No raw or trade-level files are included.
+Group 07. The current model uses immediate hedging with ITCH book walking. This page describes earlier controls from the shared v2 specification in strategy_spec.md. All P&L is simulated USD. Dates are 2025-02-20, 03-05 and 04-23. No raw or trade-level files are included.
 
 See the [root runbook](../README.md) for reproduction instructions.
 
-## Three executions of the same strategy
+## Historical BBO controls
 At each NASDAQ update from 09:30:30 inclusive to 15:59 Eastern exclusive, compare the prevailing IEX quote to the opposite NASDAQ price. Same-stamp updates use the final sequence. Buy the stale ask or sell the stale bid at an edge of at least N cents. One order per side may be outstanding. Never take the same IEX price spell twice. Order arrival is t0 + L + 350 microseconds. An IOC fills up to displayed IEX quantity at the limit or better. First hedge attempt is arrival + L. Allow one cent of adverse movement from the NASDAQ signal price. Retry every millisecond for up to 100 ms.
 
 * base follows v2. Size is at most 100 shares and the IEX quantity at signal. Assume a full hedge at best price.

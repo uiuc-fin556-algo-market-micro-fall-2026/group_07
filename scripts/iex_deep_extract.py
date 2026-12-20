@@ -17,7 +17,7 @@ fit --max-seconds (seek index, then 8 GB segments of the decompressed stream, th
 tables); run the same command again until it says "Wrote". The step state lives in
 --cache-dir (default ~/.cache/iex-speed-value/iex/YYYYMMDD).
 
-Stop-gap for the research side until Aditi's DEEP decoder exists; see
+Historical DEEP price-level input. For order-level DEEP+ use deep_plus/. See
 src/research/iex_deep.py for how it finds and checks the messages.
 """
 

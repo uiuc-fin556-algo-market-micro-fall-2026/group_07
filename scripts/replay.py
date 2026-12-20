@@ -31,7 +31,7 @@ def book(P, v, d):
     start = pd.Timestamp(d, tz="America/New_York")
     if not frame.ts_exch_ns.between(
         start.value, (start + pd.DateOffset(days=1)).value - 1
-    ).any():
+    ).all():
         raise ValueError(f"{v}: date mismatch {d}")
     return _Book.from_bbo(frame)
 
