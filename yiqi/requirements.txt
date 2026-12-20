@@ -1,9 +1,0 @@
-pyyaml
-numpy
-pandas
-pyarrow
-matplotlib
-pytest
-tabulate
-rapidgzip
-zstandard

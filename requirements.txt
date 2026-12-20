@@ -1,0 +1,11 @@
+pyyaml
+numpy
+pandas
+pyarrow
+matplotlib
+pytest
+tabulate
+rapidgzip; platform_system != "Windows"
+zstandard
+
+tzdata
