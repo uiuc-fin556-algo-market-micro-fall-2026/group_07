@@ -1,0 +1,15 @@
+# Copy to config/config.local.yaml (gitignored) and edit for your machine.
+# Alternatively set the IEX_SPEED_RAW_DATA environment variable to override raw_data_dir.
+
+# Root of the raw data on OneDrive (read-only; never write here).
+raw_data_dir: "/Users/bill/Library/CloudStorage/OneDrive-UniversityofIllinois-Urbana/Course Files/FIN556"
+
+# Raw data sub-folders, relative to raw_data_dir (see CLAUDE.md for the layout).
+iex_deep_subdir: "iexdownloaderparser/data/iex_downloads/DEEP"
+xnas_subdir: "data/xnas"
+
+# Repo-relative output locations.
+sample_data_dir: "data/sample"
+# Parsed Parquet output (see docs/data_format.md). Gitignored; never write into raw_data_dir.
+parsed_data_dir: "data/parsed"
+results_dir: "results"
