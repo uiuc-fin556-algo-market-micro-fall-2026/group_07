@@ -1,7 +1,7 @@
 """Fast one-symbol extractor and book builder for NASDAQ TotalView-ITCH 5.0 captures.
 
 LICENSED DATA: NASDAQ data may be shared inside the team but never made public.
-Never commit this module's output to this (public) repo; see CLAUDE.md.
+Never commit this module's output to this (public) repo.
 
 Every ITCH 5.0 message carries a 2-byte Stock Locate code right after its type byte,
 so one symbol's messages can be found without walking every packet: search the

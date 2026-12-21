@@ -4,8 +4,8 @@
   python3 scripts/nasdaq_itch_extract.py --date 20250212            # run again until "done"
 
 LICENSED DATA: output goes to {parsed_data_dir}/nasdaq/YYYYMMDD/ (SPY_bbo.parquet,
-SPY_trades.parquet and a per-file cache in _events/). It may be shared inside the team
-but never committed to this public repo or put anywhere public (CLAUDE.md).
+SPY_trades.parquet and a per-file cache in _events_v3/). It may be shared inside the team
+but never committed to this public repo or put anywhere public.
 
 The scan is resumable: each 10-minute file's SPY messages are cached as soon as they
 are found, so a run cut short (e.g. by a time limit) continues where it stopped.

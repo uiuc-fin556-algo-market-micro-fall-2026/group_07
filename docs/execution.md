@@ -1,5 +1,5 @@
 # SPY | Can the hedge actually trade?
-Group 07. The current model uses immediate hedging with ITCH book walking. This page describes earlier controls from the shared v2 specification in strategy_spec.md. All P&L is simulated USD. Dates are 2025-02-20, 03-05 and 04-23. No raw or trade-level files are included.
+Group 07. The current model uses immediate hedging with ITCH book walking. This page describes earlier controls from the shared v2 strategy. All P&L is simulated USD. Dates are 2025-02-20, 03-05 and 04-23. No raw or trade-level files are included.
 
 See the [root runbook](../README.md) for reproduction instructions.
 

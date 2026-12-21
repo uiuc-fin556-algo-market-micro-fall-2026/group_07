@@ -1,70 +1,123 @@
-# Group 07 | Cross-venue quote propagation and the value of speed on IEX
+# Cross-venue quote propagation and the value of speed on IEX
 
-What is a faster execution worth after hedging? We replay SPY quotes, cap the initial order using both venues, and price an immediate Nasdaq hedge across displayed price levels. Run **[study.py](study.py)** from the repository root. It connects the input adapters to the shared signal, sizing, execution and fee code in [backtest.py](src/research/backtest.py), then prices residual hedges with [book_walk.py](scripts/book_walk.py). The waiting policy and the older best-price estimates are controls.
+**FIN 556 · University of Illinois Urbana-Champaign · Fall 2026 · Group 07**
 
-## Reproduce the presentation
+Qunbo Zhou · Yiqi Xu · Aditi Bhatt
 
-With Python 3.12, run these commands in a virtual environment. No licensed files or compiler are needed to reconcile the published tables.
+How much should a trading firm pay for faster execution? We replay SPY quotes on IEX and Nasdaq, vary the delay before each order, and measure what remains after hedging and fees. A faster strategy reaches more opportunities. Whether those opportunities make money depends on the minimum price gap required to trade.
 
-    python -m pip install -r requirements.txt
-    python study.py
-    python -m pytest -q tests
+## Findings
 
-The default run checks the daily and pooled execution tables against each other. It writes two small CSVs to local-output/study/. It does not replay raw quotes.
+**Execution economics across three sessions.** The table compares two runs of the same strategy on February 20, March 5 and April 23, 2025. Each row changes the minimum gap. Shares count the IEX leg once. Net profit is in USD before connectivity costs.
 
-| Minimum gap | IEX shares at 10 ms | Net at 10 ms | IEX shares at 0 ms | Net at 0 ms | Net change |
+| Minimum gap per share | Shares at 10 ms | Shares at 0 ms | Net at 10 ms | Net at 0 ms | Change |
 |---|---:|---:|---:|---:|---:|
-| 3 cents | 527 | $15.31 | 1,623 | $36.90 | +$21.59 |
-| 1 cent | 801 | $7.64 | 5,907 | -$61.29 | -$68.93 |
+| 1¢ | 801 | 5,907 | $7.64 | −$61.29 | **−$68.93** |
+| 2¢ | 568 | 2,513 | $15.47 | $29.35 | +$13.88 |
+| 3¢ | 527 | 1,623 | $15.31 | $36.90 | **+$21.59** |
+| 4¢ | 380 | 1,174 | $6.43 | $37.39 | +$30.96 |
 
-* **speed_value.csv** compares the same immediate-hedge strategy at two delays. The difference is total simulated USD over three sessions. Order selection and volume change with latency. Count each filled share once on IEX. Both legs incur costs. The connection fee is excluded.
-* **baseline_fills.csv** pools counts across the six historical baseline days. At 3 cents, 189 of 225 signals fill at zero added delay (84%) versus 41 of 205 at 10 ms (20%). An order with a partial fill counts once. The two thresholds above are presentation examples. The output covers all four.
-* **[Integration test](tests/test_study.py)** checks the quoted results and, with the optional parser built, passes synthetic DEEP+ orders and a Nasdaq quote through the same replay.
+At 3¢, removing 10 ms of reaction delay increased the number of filled orders from 6 to 26. The extra $21.59 is the break-even upgrade cost for this replay. March 5 contributed $21.20 of the change. At 1¢ with zero added delay, gross profit averaged 1.11¢ per share while fees averaged 2.15¢. More volume amplified the loss. The replay changes both trade selection and quantity, so the dollar difference cannot be scaled linearly to another order size.
 
-## Results and provenance
+[Daily execution results](results/execution/hedge_daily.csv) · [Pooled results](results/execution/hedge_pooled.csv). Select `wait_ms = 0` for the headline numbers. Differences use unrounded totals.
 
-* [Execution results](results/execution/hedge_pooled.csv) cover February 20, March 5 and April 23, 2025. [Daily detail](results/execution/hedge_daily.csv) separates the dates. At a three-cent entry threshold, cutting added reaction delay from 10 ms to zero changes simulated net from $15.31 to $36.90. The difference is $21.59. March 5 accounts for about $21.20 of that change. February 20 has no qualifying signals.
-* [Six-session baseline](results/execution/cohorts.csv) adds February 12, April 7 and April 9 using the original rules. Sum fills and signals before dividing. The three additional dates have published aggregate sweeps only here. They are excluded from the new ITCH pricing experiment.
-* [Design and controls](docs/execution.md) and [fees](docs/fees.md). The historical baseline specification and planning documents describe earlier experiments. Use this runbook for the current pipeline.
+**Fill probability across six sessions.** A separate baseline includes February 12, April 7 and April 9. At a 3¢ gap, 189 of 225 signals filled at zero added delay (84%) versus 41 of 205 at 10 ms (20%). Partial fills count once. Outstanding orders can block new signals, so the denominators differ. We pool counts before dividing. The three additional dates have [baseline aggregates](results/baseline/) only and do not enter the depth-based profit calculation.
 
-## Execution sequence
+## Quick start without market data
 
-1. At each Nasdaq best-quote update from 09:30:30 to 15:59 Eastern (exclusive), compare the prevailing IEX quote to the opposite Nasdaq price. Cap at 100 shares and the displayed quantity on both sides of the intended trade. No future size enters this decision.
-2. The IEX IOC limit arrives after L + 350 µs. Only the best displayed IEX level at that time can fill, up to the quantity sent. Each IEX price spell can be taken once. One outstanding order per direction.
-3. For wait_ms = 0, send a marketable hedge for the filled quantity at fill time + L, accepting adverse price movement. If the best level is insufficient, replay the cached Nasdaq ITCH events through the hedge timestamp and consume bids descending for sales or asks ascending for purchases. Match the reconstructed BBO against the original series. Stop if depth is missing. Repricing does not change order timing.
-4. For wait_ms = 100, require full displayed size and at most one cent of adverse movement. Retry every millisecond and force an exit at 100 ms, walking the book as needed. This policy bears additional directional exposure. Its returns cannot isolate speed alone.
-5. In both cases, net_at_top assumes all shares get the prevailing best price at the selected hedge time. walk_cost is the incremental cost net of any change to regulatory fees. residual_shares counts shares requiring deeper levels. net is after book walking and fees. delayed counts hedges waiting beyond their first attempt. Each parameter row is a different run.
+Use Python 3.12 from the repository root. Activate a virtual environment first.
 
-Historical displayed levels are a simulation. The model assumes comparable exchange clocks, no impact, no competing consumption, and no hidden liquidity. It does not model routing outside Nasdaq or estimate live fill probabilities.
+```bash
+python -m venv .venv
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell instead
+# .\.venv\Scripts\Activate.ps1
+# $env:PYTHONUTF8 = "1"
 
-## Rebuild from licensed data
+python -m pip install -r requirements.txt
+python study.py
+python -m pytest -q tests
+```
 
-Use a separate parsed directory for each feed or data revision. Do not commit raw files, event caches, credentials, ledgers or local configuration. On Windows set PYTHONUTF8=1. Choose one route.
+[study.py](study.py) reconciles the committed daily and pooled tables and regenerates two summaries under `local-output/study/`. This mode requires no licensed feeds. It checks published arithmetic. A fresh order replay requires the inputs described below.
 
-1. **Existing parsed inputs.** Replace PARSED with the folder containing iex/YYYYMMDD/SPY_bbo.parquet, nasdaq/YYYYMMDD/SPY_bbo.parquet and the matching Nasdaq manifest_v3.json and _events_v3 cache. Run the command below to reprice both immediate and delayed hedges, rebuild the historical controls and check all six reference tables.
+| Generated file | Contents |
+|---|---|
+| `speed_value.csv` | Filled orders, shares, gross profit, fees, net profit and the 10 ms to 0 ms difference for each threshold |
+| `baseline_fills.csv` | Pooled six-session signals, fills and fill rates for all 44 threshold and delay combinations |
 
-       python study.py --parsed PARSED --controls
+The optional DEEP+ integration test skips when its C++ parser has not been built.
 
-2. **Raw historical inputs.** Copy config/config.example.yaml to config/config.local.yaml. Set raw_data_dir and a fresh parsed_data_dir. Under the raw root, place the IEX DEEP files in iexdownloaderparser/data/iex_downloads/DEEP and Nasdaq PCAP shards in data/xnas/YYYYMMDD. See [data acquisition](docs/data_download.md). Run the following instead.
+## How the study works
 
-       python study.py --extract --controls
+1. **Reconstruct quotes.** [IEX DEEP](src/research/iex_deep.py) provides displayed size by price. [Nasdaq ITCH](src/research/nasdaq_itch.py) supplies order events. Both produce the [same best bid and offer schema](docs/data_format.md). Prices use integer units of $0.0001 and exchange timestamps use nanoseconds.
+2. **Measure propagation.** [Quote lags](src/research/quote_lags.py) measure how long an exposed IEX price persists around a Nasdaq move. This diagnostic is separate from the order decision. See the summaries for [February 12](results/quote_lags_20250212_min1/summary.md), [April 7](results/quote_lags_20250407_min1/summary.md) and [April 9](results/quote_lags_20250409_min1/summary.md).
+3. **Select orders.** At each Nasdaq best-quote update from 09:30:30 inclusive to 15:59:00 exclusive, New York time, the [shared engine](src/research/backtest.py) uses the latest IEX quote at or before the update. Either direction can qualify. Size is capped at 100 shares and the smaller displayed quantity across the two legs.
+4. **Execute and hedge.** With added delay `L`, an immediate-or-cancel order reaches IEX at `t + L + 350 µs`. Fill only at the limit or better, up to displayed size. Allow one outstanding order per direction and one fill per uninterrupted IEX price. Hedge only filled shares on Nasdaq at `t + 2L + 350 µs`. At zero added delay, IEX still imposes 350 µs.
+5. **Price the hedge.** [Book walking](scripts/book_walk.py) prices any excess quantity against successively worse displayed levels at hedge arrival. The reconstructed top of book must match the saved quotes. At 3¢ and zero added delay, 50 shares required deeper levels, reducing simulated profit by $10.
+6. **Deduct costs.** Each leg costs $0.003 per share. Sales also incur $27.80 per million dollars under the [historical fee schedule](docs/fees.md). Net profit equals gross profit after walking the book less fees. The [parameter grid](scripts/replay.py) covers four entry gaps and eleven delays.
 
-3. **Optional order-level input.** With a C++17 compiler, make and zlib development headers, build the [DEEP+ adapter](deep_plus/README.md). Use a fresh configured parsed root, a folder PLUS containing YYYYMMDD.pcap.gz files, and matching Nasdaq ITCH data. Replace YYYYMMDD with an actual paired date. Keep outputs separate from the historical comparison.
+The simulation assumes comparable clocks, no market impact, no competing consumption of displayed liquidity and no hidden liquidity. A separate 100 ms retry policy permits directional exposure. The [historical controls](docs/execution.md) use distinct execution assumptions. Never add results across policies, delays or thresholds.
 
-       make -C deep_plus
-       python -m pytest -q tests deep_plus/tests
-       python study.py --extract --deep-plus PLUS --dates YYYYMMDD --out local-output/plus
+## Replay with authorized data
 
-For new dates, use the same engine for any team member. For example, with paired data for all six days:
+Keep licensed captures, parsed data, caches, order ledgers and local configuration outside version control. Use fresh input caches for each data revision. The reference dates are `20250220`, `20250305` and `20250423`.
 
-    python study.py --parsed PARSED --dates 20250212 20250220 20250305 20250407 20250409 20250423 --out local-output/six
+### From parsed data
 
-This requires the actual books and event caches for every requested day. The three additional published sweeps cannot supply depth. Without --controls the replay writes hedge_daily.csv, hedge_pooled.csv and speed_value.csv. Only --controls checks the original reference dates. Use a separate output directory for each experiment.
+Replace `PARSED` with a directory containing the following for each date.
 
-For quote propagation, run python scripts/quote_lags.py --date 20250220 against the configured parsed directory. This diagnostic measures quote responses independently of trading P&L. The older plotting and planning files are retained for provenance.
+```text
+PARSED/
+  iex/YYYYMMDD/SPY_bbo.parquet
+  nasdaq/YYYYMMDD/SPY_bbo.parquet
+  nasdaq/YYYYMMDD/manifest_v3.json
+  nasdaq/YYYYMMDD/_events_v3/*.npz
+```
 
-## Team integration
+```bash
+python study.py --parsed PARSED --controls
+```
 
-* Aditi Bhatt: [DEEP+ decoder and conversion](deep_plus/) adapted from [6449946](https://github.com/AditiB12/Cross-Venue-Quote-Propagation-and-the-Value-of-Speed-on-IEX/tree/6449946cefb6a000cd9d0e7868f29e711d95d8f7), including synthetic packet tests. The optional directional lag diagnostic has its own event definition. The empirical IEX input is DEEP price-level data. The DEEP+ path is tested on synthetic events only.
-* Yiqi Xu: DEEP and ITCH processing, reference strategy, fees, quote propagation and research diagnostics from course commit 271fa40. Use scripts/quote_lags.py for the empirical lag analysis. The single-day plotting CLI scripts/py_latency_sweep.py keeps separate mode-specific caches for BBO controls.
-* Qunbo Zhou: liquidity-aware sizing, execution rules, ITCH hedge repricing, parameter sweeps, sensitivity checks and integration. All execution policies use src/research/backtest.py. No member-specific copy of the engine is needed.
+This runs immediate and delayed hedges, rebuilds the baseline controls, incorporates the three archived sweeps, and compares all six tables with [the reference outputs](results/execution/) by parameter key. The [verification script](scripts/verify.py) checks daily, pooled, leave-one-out, cohort and both hedge tables. Missing or ambiguous Nasdaq caches fail validation.
+
+For another paired sample, omit `--controls` and use a separate destination. For example, to replay one day:
+
+```bash
+python study.py --parsed PARSED --dates 20250305 --out local-output/march5
+```
+
+### From raw DEEP and ITCH captures
+
+Copy [config.example.yaml](config/config.example.yaml) to `config/config.local.yaml`. Set `raw_data_dir` and a fresh `parsed_data_dir`. Under the raw root, place IEX DEEP files in `iexdownloaderparser/data/iex_downloads/DEEP/` and Nasdaq shards in `data/xnas/YYYYMMDD/`. Include the corresponding server size lists to check completeness. See [data acquisition](docs/data_download.md). Set `results_dir` to an untracked directory for diagnostic plots.
+
+```bash
+python study.py --extract --controls
+python scripts/quote_lags.py --date 20250220
+```
+
+### Optional DEEP+ adapter
+
+The historical study uses IEX DEEP price levels. The [DEEP+ adapter](deep_plus/README.md) provides an alternative order-level path. Its integration test passes a synthetic compressed capture through decoding, Parquet conversion and the same execution engine. Historical DEEP+ coverage has not been validated.
+
+Build with C++17, Make and zlib development headers. Run from the repository root.
+
+```bash
+make -C deep_plus
+python -m pytest -q tests deep_plus/tests
+```
+
+For authorized paired inputs, use a separate clean parsed directory. Replace `PLUS` with the directory containing `YYYYMMDD.pcap.gz` and supply matching Nasdaq data.
+
+```bash
+python study.py --extract --deep-plus PLUS --dates YYYYMMDD --out local-output/plus
+```
+
+## Contributions
+
+| Contributor | Work |
+|---|---|
+| Aditi Bhatt | [DEEP+ parser and conversion](deep_plus/), order book reconstruction, synthetic fixtures and lag diagnostics adapted from [the original repository](https://github.com/AditiB12/Cross-Venue-Quote-Propagation-and-the-Value-of-Speed-on-IEX/tree/6449946cefb6a000cd9d0e7868f29e711d95d8f7) |
+| Yiqi Xu | DEEP and ITCH processing, quote propagation, reference execution, fee model and [baseline research](https://github.com/uiuc-fin556-algo-market-micro-fall-2026/group_07/commit/271fa40) |
+| Qunbo Zhou | Liquidity-aware execution, Nasdaq depth pricing, sensitivity analysis, team integration and reproducibility checks |

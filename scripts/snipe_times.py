@@ -34,7 +34,7 @@ COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"]  # categorical slots 1-4, 
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e5e5e5"
 STEP, MAX_US = 10, 3_000   # stored histogram
 PLOT_STEP = 20             # plotted (and peak-search) bins: a few hundred snipes a day is noisy at 10 µs
-OUTBOUND_US = {"2022": 37, "2025": 0}  # CLAUDE.md / docs/latency_timeline.md
+OUTBOUND_US = {"2022": 37, "2025": 0}  # docs/latency_timeline.md
 
 
 def _style(ax, title, xlabel, ylabel):

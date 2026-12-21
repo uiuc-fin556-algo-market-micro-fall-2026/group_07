@@ -33,7 +33,7 @@ from src import config  # noqa: E402
 BIN_US, MAX_US = 5, 1000
 COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"]  # categorical slots 1-4, fixed order
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e5e5e5"
-OUTBOUND_DELAY_US = {"2022": 37, "2025": 0}  # CLAUDE.md latency table
+OUTBOUND_DELAY_US = {"2022": 37, "2025": 0}  # docs/latency_timeline.md latency table
 
 
 def counts_for(date_str: str) -> dict:
@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> None:
         md.append(f"| {day} | {n:,} | {pk:.0f}–{pk + BIN_US:.0f}µs | {excess:,.0f} (baseline ~{base:,.0f} per bin) | {excess / n:.1%} |")
     if len(rows) >= 2 and rows[0][0].startswith("2022"):
         md += ["", f"The {rows[1][0]} peak sits {rows[0][2] - rows[1][2]:.0f}µs earlier than the {rows[0][0]} peak. "
-               "That matches IEX's 37µs outbound delay, which went away in the 2024 data center migration (CLAUDE.md): "
+               "That matches IEX's 37µs outbound delay, which went away in the 2024 data center migration (docs/latency_timeline.md): "
                "a trader reacting to IEX's own quote now sees it ~37µs sooner, so the reaction lands ~37µs earlier. "
                "Our reading, not yet tested: the peak is such reactions (cancels or IOCs) passing the 350µs inbound "
                "delay, which would leave ~100µs for network and reaction time. Two days only."]

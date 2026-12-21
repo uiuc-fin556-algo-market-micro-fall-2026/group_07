@@ -24,7 +24,7 @@ def baseline(folder):
         )
     ]
     for d in YIQI:
-        f = HERE.parent / "results" / ("py_sweep_" + d) / "sweep.csv"
+        f = HERE.parent / "results" / "baseline" / f"{d}.csv"
         a = pd.read_csv(f).rename(columns={"filled_orders": "fills", "net_base": "net"})
         if a.hedge_missing.any():
             raise ValueError("Unpriced hedge")

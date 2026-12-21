@@ -11,7 +11,7 @@ Reads {parsed_data_dir}/{iex,nasdaq}/DATE/SPY_bbo.parquet (Aditi's format). Writ
 Resumable: each (latency, edge) run is cached as soon as it finishes, and the run stops
 starting new points after --max-seconds; run the same command again to continue.
   results/MODE/py_sweep_DATE/sweep.csv, summary.md, pnl_vs_latency.png (small, committed)
-Strategy: docs/strategy_spec.md; simplifications: src/research/backtest.py.
+Strategy: docs/execution.md; simplifications: src/research/backtest.py.
 """
 
 from __future__ import annotations
@@ -165,7 +165,7 @@ def main(argv: list[str] | None = None) -> None:
          col="fill_rate", ylabel="fill rate (filled / signals)", zero_line=False, direct_labels=False)
 
     lines = [f"# Python latency sweep, SPY {day}, {a.mode}", "",
-             "Strategy: docs/strategy_spec.md. Simplifications: src/research/backtest.py "
+             "Strategy: docs/execution.md. Simplifications: src/research/backtest.py "
              "(top of book only, no market impact, IEX and NASDAQ clocks taken as comparable).", "",
              "Cliffs: L_50 = latency where net PnL halves vs. the smallest latency; L_0 = where it "
              "reaches zero (src/research/cliffs.py).", "",
